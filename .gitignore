@@ -5,3 +5,7 @@ binance/__pycache__/
 build/
 dist/
 python_binance.egg-info/
+BinanceKeys.py
+.env
+BinanceKeys.py
+.env

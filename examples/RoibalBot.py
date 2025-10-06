@@ -35,7 +35,7 @@ api_secret = BinanceKey1['api_secret']
 client = Client(api_key, api_secret)
 
 # get a deposit address for BTC
-address = client.get_deposit_address(asset='BTC')
+address = client.get_deposit_address(coin='BTC')
 
 def run():
     # get system status

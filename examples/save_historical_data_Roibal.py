@@ -6,7 +6,10 @@ import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import matplotlib.dates as mdates
-import mpl_finance #import candlestick_ohlc
+import mplfinance as mpf#import candlestick_ohlc
+
+import pandas as pd
+
 
 from datetime import datetime
 from binance.client import Client
@@ -240,7 +243,7 @@ def get_historical_klines(symbol, interval, start_str, end_str=None):
 
     return output_data
 
-def save_historic_klines_csv(symbol, start, end, interval):
+def save_historic_klines_csv(symbol, start, end, interval, df=None):
     klines = get_historical_klines(symbol, interval, start, end)
     ochl = []
     list_of_open = []
@@ -282,7 +285,7 @@ def save_historic_klines_csv(symbol, start, end, interval):
 
     #Matplotlib visualization how-to from: https://pythonprogramming.net/candlestick-ohlc-graph-matplotlib-tutorial/
     fig, ax = plt.subplots()
-    mpl_finance.candlestick_ochl(ax, ochl, width=1)
+    mpf.plot(df, type='candle', style='charles', title='Candlestick Chart', ylabel='Price')
     plt.plot(time3, three_period_moving_ave, color='green', label='3 Period MA - Open')
     plt.plot(time10, ten_period_moving_ave, color='blue', label='10 Period MA - Open')
     #ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d-%h-%m')) #Converting to date format not working
@@ -290,23 +293,32 @@ def save_historic_klines_csv(symbol, start, end, interval):
     plt.legend()
     plt.show()
 
-def save_historic_klines_datafile(symbol, start, end, interval):
-    #Collects kline historical data , output and saves to file
-    klines = get_historical_klines(symbol, interval, start, end)
+def save_historic_klines_csv(symbol, start_str, end_str, interval):
+    client = Client(api_key, api_secret)  # make sure api_key and api_secret are defined
 
-    # open a file with filename including symbol, interval and start and end converted to milliseconds
-    with open(
-        "Binance_{}_{}_{}-{}_{}-{}.json".format(
-            symbol,
-            interval,
-            start,
-            end,
-            date_to_milliseconds(start),
-            date_to_milliseconds(end)
-        ),
-        'w'  # set file write mode
-    ) as f:
-        f.write(json.dumps(klines))
+    # get raw kline data
+    klines = client.get_historical_klines(symbol, interval, start_str, end_str)
 
-if __name__ == "__main__":
-    run()
+    # build DataFrame
+    df = pd.DataFrame(klines, columns=[
+        "timestamp", "open", "high", "low", "close", "volume",
+        "close_time", "quote_asset_volume", "num_trades",
+        "taker_buy_base", "taker_buy_quote", "ignore"
+    ])
+
+    # convert to datetime index
+    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+    df.set_index("timestamp", inplace=True)
+
+    # keep only OHLCV
+    df = df[["open", "high", "low", "close", "volume"]].astype(float)
+
+    # save csv
+    df.to_csv(f"{symbol}_{interval}_data.csv")
+
+    # plot candlestick chart
+    mpf.plot(df, type="candle", style="charles",
+             title=f"{symbol} Candlestick Chart",
+             ylabel="Price", volume=True)
+
+    return df
